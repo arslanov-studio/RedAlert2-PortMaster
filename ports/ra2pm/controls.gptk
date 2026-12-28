@@ -1,0 +1,26 @@
+# Primary and secondary mouse buttons and speed are chosen by the menu.
+start = enter
+back = esc
+x = s
+y = g
+l1 = leftctrl
+r1 = leftshift
+l2 = h
+r2 = tab
+up = up
+down = down
+left = left
+right = right
+left_analog_up = mouse_movement_up
+left_analog_down = mouse_movement_down
+left_analog_left = mouse_movement_left
+left_analog_right = mouse_movement_right
+right_analog_up = up
+right_analog_down = down
+right_analog_left = left
+right_analog_right = right
+deadzone_mode = scaled_radial
+deadzone = 6000
+deadzone_delay = 16
+mouse_scale = 24000
+mouse_delay = 16

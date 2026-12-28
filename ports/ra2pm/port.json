@@ -1,0 +1,20 @@
+{
+  "version": 4,
+  "name": "ra2pm.zip",
+  "items": ["Red Alert 2.sh", "ra2pm"],
+  "items_opt": null,
+  "attr": {
+    "title": "Red Alert 2",
+    "porter": ["arslanov-studio"],
+    "desc": "Experimental Linux ARM64 build of redalert2-modern with a Russian handheld launcher. Requires your own PC installation. No game data included.",
+    "inst": "Copy the contents of your own PC game directory to ra2pm/gamedata. Yuri's Revenge is optional.",
+    "genres": ["strategy"],
+    "image": {},
+    "rtr": false,
+    "exp": true,
+    "arch": ["aarch64"],
+    "min_glibc": "2.31",
+    "runtime": null,
+    "reqs": []
+  }
+}

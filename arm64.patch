@@ -1,0 +1,123 @@
+diff --git a/platform/linux/dialect_linux.hpp b/platform/linux/dialect_linux.hpp
+index 5308dfc..80b5b41 100644
+--- a/platform/linux/dialect_linux.hpp
++++ b/platform/linux/dialect_linux.hpp
+@@ -21,8 +21,8 @@
+ #ifndef RA2_DIALECT_LINUX_HPP
+ #define RA2_DIALECT_LINUX_HPP
+ // Android (lane A1) reads it too: arm64 on bionic, where the x86_64 intrinsics below are never read.
+-#if !defined(__linux__) || !(defined(__x86_64__) || (defined(__ANDROID__) && defined(__aarch64__)))
+-#error "platform/linux/dialect_linux.hpp is for the x86_64 Linux and arm64 Android builds"
++#if !defined(__linux__) || !(defined(__x86_64__) || defined(__aarch64__))
++#error "platform/linux/dialect_linux.hpp is for Linux x86_64 and arm64"
+ #endif
+ 
+ // glibc's <sys/cdefs.h> gives its C++ inline wrappers (string.h's memchr, ... at -O2) GNU inline
+@@ -31,6 +31,7 @@
+ // and the <string.h>/<stdlib.h> overloads do not parse. (Was -D__GNUC_GNU_INLINE__=1, lane L2.)
+ #define __GNUC_GNU_INLINE__ 1
+ 
++
+ #if defined(__ANDROID__)
+ // Bionic's <limits.h> ends in #include_next <limits.h>, which finds mingw's after the C library's (-idirafter) and
+ // with it corecrt.h's 32-bit size_t and intptr_t. glibc's never reads it (its include_next is GCC's only): marked as
+@@ -76,4 +77,13 @@
+ #undef __STDC__
+ #endif
+ 
++#if defined(__aarch64__) && !defined(__ANDROID__)
++// clang 19 in MS mode aliases wchar_t to unsigned short. Avoid duplicate traits.
++#include <__config>
++#pragma push_macro("_LIBCPP_HAS_NO_WIDE_CHARACTERS")
++#define _LIBCPP_HAS_NO_WIDE_CHARACTERS
++#include <__type_traits/is_integral.h>
++#pragma pop_macro("_LIBCPP_HAS_NO_WIDE_CHARACTERS")
++#endif
++
+ #endif
+diff --git a/platform/linux/host_linux.cpp b/platform/linux/host_linux.cpp
+index 01c7154..6cec45f 100644
+--- a/platform/linux/host_linux.cpp
++++ b/platform/linux/host_linux.cpp
+@@ -110,7 +110,11 @@ void reveal_file(const char *path)
+ 
+ bool fault_pc(void *context, uintptr_t *pc)
+ {
+-#if defined(__x86_64__)
++#if defined(__aarch64__)
++    if (!context) return false;
++    *pc = ((const ucontext_t *)context)->uc_mcontext.pc;
++    return true;
++#elif defined(__x86_64__)
+     if (!context) return false;
+     *pc = (uintptr_t)((const ucontext_t *)context)->uc_mcontext.gregs[REG_RIP];
+     return true;
+diff --git a/platform/sdl/main.cpp b/platform/sdl/main.cpp
+index f33f3e5..0d9cedd 100644
+--- a/platform/sdl/main.cpp
++++ b/platform/sdl/main.cpp
+@@ -1007,6 +1007,19 @@ int main(int argc, char **argv)
+             ra2port::set_write_dir(game_writes.c_str());
+             fprintf(stderr, "app: writes go to %s\n", game_writes.c_str());
+         }
++#if defined(__aarch64__) && defined(__linux__) && !defined(__ANDROID__)
++        // Only the handheld launcher opts in. Change the private INI, never the installation.
++        if (const char *size = getenv("PM_RA2_SIZE")) {
++            int w = 0, h = 0;
++            if (!strcmp(size, "640x480")) { w=640; h=480; }
++            if (!strcmp(size, "800x600")) { w=800; h=600; }
++            if (!strcmp(size, "1024x768")) { w=1024; h=768; }
++            if (w && ra2port::write_dir()) {
++                app::set_ini_resolution(ra2port::write_dir(), folder, w, h);
++                app_settings.values["fullscreen"] = "1";
++            }
++        }
++#endif
+         ra2_sdl_host_options(true, app_settings.get("fullscreen") == "1", save_and_restart);
+         ra2_enhancements_store(enhancement_get, enhancement_set);
+         atexit(save_app_settings);
+diff --git a/port/src/os_linux.cpp b/port/src/os_linux.cpp
+index efc7a38..55be346 100644
+--- a/port/src/os_linux.cpp
++++ b/port/src/os_linux.cpp
+@@ -35,7 +35,11 @@ uint64_t thread_id() { return (uint64_t)syscall(SYS_gettid); }
+ extern "C" {
+ // Android (lane A1): bionic has no symbol versions; its sqrtf is linked as it is (no --wrap there).
+ #if !defined(__ANDROID__)
++#if defined(__aarch64__)
++__asm__(".symver ra2_sqrtf_old,sqrtf@GLIBC_2.17");
++#else
+ __asm__(".symver ra2_sqrtf_old,sqrtf@GLIBC_2.2.5");
++#endif
+ float ra2_sqrtf_old(float);
+ float __wrap_sqrtf(float x) { return ra2_sqrtf_old(x); }
+ #endif
+@@ -89,7 +93,14 @@ uint64_t physical_memory()
+ 
+ bool fault_registers(void *context, uintptr_t *pc, uintptr_t *lr, uintptr_t *fp)
+ {
+-#if defined(__x86_64__)
++#if defined(__aarch64__)
++    if (!context) return false;
++    const auto &mc = ((const ucontext_t *)context)->uc_mcontext;
++    *pc = mc.pc;
++    *lr = mc.regs[30];
++    *fp = mc.regs[29];
++    return true;
++#elif defined(__x86_64__)
+     if (!context) return false;
+     const ucontext_t *uc = (const ucontext_t *)context;
+     *pc = (uintptr_t)uc->uc_mcontext.gregs[REG_RIP];
+diff --git a/tools/link_closure.py b/tools/link_closure.py
+index 7e4103d..79471d1 100644
+--- a/tools/link_closure.py
++++ b/tools/link_closure.py
+@@ -148,7 +148,7 @@ def windows_system_exports(sysroot, libs=()):
+ # glibc's split-off libraries (empty stubs since glibc 2.34, real on an older one),
+ # libc++ and its ABI library (the build's -stdlib=libc++, lane L2) and zlib (the host's
+ # mod import; the Mac's libz.tbd). SDL3 comes in --system-libs.
+-LINUX_SHARED = ['libc.so.6', 'libm.so.6', 'libpthread.so.0', 'libdl.so.2', 'librt.so.1', 'ld-linux-x86-64.so.2',
++LINUX_SHARED = ['libc.so.6', 'libm.so.6', 'libpthread.so.0', 'libdl.so.2', 'librt.so.1', 'ld-linux-x86-64.so.2', 'ld-linux-aarch64.so.1',
+                 'libstdc++.so.6', 'libc++.so.1', 'libc++abi.so.1', 'libgcc_s.so.1', 'libz.so.1']
+ # The startup objects and the static part of glibc the driver adds around them (its
+ # builtins library is asked for separately: libgcc.a, or compiler-rt's with --rtlib).

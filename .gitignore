@@ -1,0 +1,14 @@
+/out/
+/dist/
+**/gamedata/*
+!**/gamedata/README.txt
+**/user/
+**/log*.txt
+*.mix
+*.MIX
+*.exe
+*.dll
+*.zip
+*.bmp
+*.pyc
+__pycache__/

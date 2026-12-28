@@ -1,0 +1,7 @@
+783130400addeedde4c32e020d8e6bb612d9c8296eea66c74f2f86cbc938c033 https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6_2.31-0ubuntu9_arm64.deb
+7396b98f74412c7160c89717c51e50392c7d66c8d66fd7e6795cee2545feddce https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6-dev_2.31-0ubuntu9_arm64.deb
+2b9484358d26eb2a83c92acfe445965918f049e540c285e16b286f5be79dd435 https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-9/libgcc-9-dev_9.3.0-10ubuntu2_arm64.deb
+ac157ece7e0d41abf7c05309d8c85742f5f895a09c573add08152198390840ee https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-10/libgcc-s1_10-20200411-0ubuntu1_arm64.deb
+960d3d3d98ca3363878ac99d602c40ddb5e5f7e586a5f63cdfddcfe77595807f https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux/linux-libc-dev_5.4.0-26.30_arm64.deb
+eb740529da605507e7ae9e9263641bb49dd03de0568446f09b32e6341ca24778 https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/zlib1g_1.2.11.dfsg-2ubuntu1_arm64.deb
+2ac4bc3325af19004eb378aeb18298df51b6f51f2bacd230fcd8a7f4d41a68a6 https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/zlib1g-dev_1.2.11.dfsg-2ubuntu1_arm64.deb

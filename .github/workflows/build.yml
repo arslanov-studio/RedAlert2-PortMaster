@@ -1,0 +1,29 @@
+name: ARM64 PortMaster
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross-build:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install Linux build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git file patch zip unzip xz-utils binutils dpkg-dev make cmake ninja-build python3 clang-19 lld-19 llvm-19 libwayland-bin wayland-protocols pkg-config qemu-user
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Cross-compile and check both ARM64 engines
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedAlert2-PortMaster-arm64
+          path: |
+            out/dist/*.zip
+            out/dist/SHA256SUMS
+          if-no-files-found: error

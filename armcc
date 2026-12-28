@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+cc=clang
+case "$0" in *++) cc=clang++ ;; esac
+case " $* " in *" -fms-compatibility "*) set -- "$@" -fms-compatibility-version=19 ;; esac
+exec "$cc" --target=aarch64-linux-gnu --sysroot="$BASE/arm" --gcc-toolchain="$BASE/arm/usr" -fsigned-char -march=armv8-a -fuse-ld=lld -Wno-unused-command-line-argument "$@"
